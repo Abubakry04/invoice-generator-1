@@ -190,16 +190,27 @@ export const ClientsPage: React.FC = () => {
                   </div>
 
                   {/* Financial Overview Summary */}
-                  <div className="grid grid-cols-2 gap-2 my-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 text-xs">
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Billed</span>
-                      <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                  <div className="space-y-1.5 my-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 text-xs">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[10px] uppercase font-bold tracking-wide text-slate-400 shrink-0">
+                        Total Billed
+                      </span>
+                      <span className="font-bold tabular-nums tracking-tight text-slate-800 dark:text-slate-200 text-right truncate" title={formatCurrency(fin.totalBilled, currency)}>
                         {formatCurrency(fin.totalBilled, currency)}
                       </span>
                     </div>
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Outstanding</span>
-                      <span className={`font-mono font-bold ${fin.outstanding > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[10px] uppercase font-bold tracking-wide text-slate-400 shrink-0">
+                        Outstanding
+                      </span>
+                      <span
+                        className={`font-bold tabular-nums tracking-tight text-right truncate ${
+                          fin.outstanding > 0
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-emerald-600 dark:text-emerald-400'
+                        }`}
+                        title={fin.outstanding > 0 ? formatCurrency(fin.outstanding, currency) : 'Settled'}
+                      >
                         {fin.outstanding > 0 ? formatCurrency(fin.outstanding, currency) : 'Settled'}
                       </span>
                     </div>
