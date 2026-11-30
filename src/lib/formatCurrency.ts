@@ -33,12 +33,21 @@ export function formatCurrency(amount: number = 0, currencyCode: string = 'NGN')
   const config = CURRENCY_CONFIG[code] || { locale: 'en-US', symbol: code, code };
 
   try {
-    return new Intl.NumberFormat(config.locale, {
+    const parts = new Intl.NumberFormat(config.locale, {
       style: 'currency',
       currency: config.code,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    }).format(amount);
+    }).formatToParts(amount);
+
+    return parts
+      .map((part, idx) => {
+        if (part.type === 'currency' && parts[idx + 1]?.type !== 'literal') {
+          return `${part.value}\u00A0`;
+        }
+        return part.value;
+      })
+      .join('');
   } catch {
     // Fallback if browser/platform lacks locale
     return `${config.symbol} ${Number(amount).toLocaleString('en-US', {

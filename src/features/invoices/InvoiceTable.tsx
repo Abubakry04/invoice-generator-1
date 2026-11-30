@@ -26,6 +26,8 @@ import {
   ArrowUp,
   ArrowDown,
   BellRing,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Invoice, InvoiceStatus } from '../../types';
 import { calculateTotals } from '../../lib/calculateTotals';
@@ -78,6 +80,8 @@ export const InvoiceTable: React.FC<InvoiceTableProps> = ({
   const [dateFilter, setDateFilter] = useState<'all' | 'this_month' | 'last_30_days'>('all');
   const [sortBy, setSortBy] = useState<'issueDate' | 'dueDate' | 'amount' | 'client'>('issueDate');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 20;
   const [selectedInvoiceForView, setSelectedInvoiceForView] = useState<Invoice | null>(null);
   const [viewModalTab, setViewModalTab] = useState<'document' | 'payments'>('document');
   const [deletingInvoiceId, setDeletingInvoiceId] = useState<string | null>(null);
@@ -233,6 +237,17 @@ export const InvoiceTable: React.FC<InvoiceTableProps> = ({
     });
   }, [invoices, activeFilter, dateFilter, searchQuery, sortBy, sortDir]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeFilter, dateFilter, searchQuery, sortBy, sortDir]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredInvoices.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedInvoices = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredInvoices.slice(start, start + PAGE_SIZE);
+  }, [filteredInvoices, safePage]);
+
   // Counts for each tab
   const statusCounts = useMemo(() => {
     const counts: Record<FilterStatus, number> = {
@@ -346,9 +361,9 @@ export const InvoiceTable: React.FC<InvoiceTableProps> = ({
   return (
     <div className="space-y-4">
       {/* Top Filter Bar: Tabs & Search */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
         {/* Status Filter Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {(
             [
               { id: 'all', label: 'All Invoices' },
@@ -437,144 +452,137 @@ export const InvoiceTable: React.FC<InvoiceTableProps> = ({
         />
       ) : (
         <>
-          {/* Mobile & Reduced Screen Card View (< 1280px) */}
-          <div className="block xl:hidden space-y-3">
-            {filteredInvoices.map((inv) => {
-              const effectiveStatus = getEffectiveStatus(inv);
-              const totals = calculateTotals(inv.items, inv.discount, inv.taxRate);
-              const paid = inv.paidAmount || (effectiveStatus === 'paid' ? totals.total : 0);
-              const balanceDue = inv.outstandingAmount ?? Math.max(0, totals.total - paid);
+          {/* Mobile & Reduced Screen Compact List View (< 1280px) */}
+          <div className="block xl:hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            {/* Compact Mobile List Header: Select All + Sort */}
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+              <label className="flex items-center gap-2 cursor-pointer font-semibold">
+                <input
+                  type="checkbox"
+                  checked={isAllSelected}
+                  ref={(el) => {
+                    if (el) el.indeterminate = isSomeSelected;
+                  }}
+                  onChange={handleSelectAll}
+                  className="w-4 h-4 rounded text-[#FF7916] focus:ring-[#FF7916] border-slate-300 dark:border-slate-700 dark:bg-slate-800 cursor-pointer"
+                  aria-label="Select all invoices"
+                />
+                <span>{filteredInvoices.length} {filteredInvoices.length === 1 ? 'invoice' : 'invoices'}</span>
+              </label>
 
-              return (
-                <div
-                  key={inv.id}
-                  className={`bg-white dark:bg-slate-900 rounded-2xl border transition-colors p-4 shadow-sm ${
-                    selectedIds.includes(inv.id)
-                      ? 'border-[#FF7916] bg-orange-50/20 dark:bg-orange-950/10'
-                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                  }`}
+              <div className="relative inline-flex items-center">
+                <ArrowUpDown className="w-3 h-3 text-[#FF7916] absolute left-2.5 pointer-events-none" />
+                <select
+                  value={`${sortBy}:${sortDir}`}
+                  onChange={(e) => {
+                    const [field, dir] = e.target.value.split(':') as ['issueDate' | 'dueDate' | 'amount' | 'client', 'asc' | 'desc'];
+                    setSortBy(field);
+                    setSortDir(dir);
+                  }}
+                  className="appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg pl-7 pr-6 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:ring-2 focus:ring-[#FF7916]/30 cursor-pointer transition-colors"
+                  aria-label="Sort invoices"
                 >
-                  {/* Header: Checkbox + Number + Retainer + Status */}
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-2 flex-wrap">
+                  <option value="issueDate:desc">Newest First</option>
+                  <option value="dueDate:asc">Due Soonest</option>
+                  <option value="amount:desc">Highest Amount</option>
+                  <option value="amount:asc">Lowest Amount</option>
+                  <option value="client:asc">Client (A–Z)</option>
+                </select>
+                <svg
+                  className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
+            </div>
+
+            <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+              {paginatedInvoices.map((inv) => {
+                const effectiveStatus = getEffectiveStatus(inv);
+                const totals = calculateTotals(inv.items, inv.discount, inv.taxRate);
+                const paid = inv.paidAmount || (effectiveStatus === 'paid' ? totals.total : 0);
+                const balanceDue = inv.outstandingAmount ?? Math.max(0, totals.total - paid);
+                const isSelected = selectedIds.includes(inv.id);
+
+                return (
+                  <div
+                    key={inv.id}
+                    onClick={() => {
+                      setSelectedInvoiceForView(inv);
+                      setViewModalTab('document');
+                    }}
+                    className={`px-3.5 py-3 flex items-center gap-3 transition-colors cursor-pointer active:bg-slate-50 dark:active:bg-slate-800/60 ${
+                      isSelected ? 'bg-orange-50/40 dark:bg-orange-950/20' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/30'
+                    }`}
+                  >
+                    {/* Checkbox */}
+                    <div onClick={(e) => e.stopPropagation()} className="shrink-0">
                       <input
                         type="checkbox"
-                        checked={selectedIds.includes(inv.id)}
+                        checked={isSelected}
                         onChange={() => handleToggleSelect(inv.id)}
                         className="w-4 h-4 rounded text-[#FF7916] focus:ring-[#FF7916] border-slate-300 dark:border-slate-700 dark:bg-slate-800 cursor-pointer"
                         aria-label={`Select invoice ${inv.number}`}
                       />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedInvoiceForView(inv);
-                          setViewModalTab('document');
-                        }}
-                        className="font-mono font-bold text-sm text-slate-900 dark:text-white hover:text-[#FF7916] transition-colors"
-                      >
-                        {inv.number}
-                      </button>
-                      {inv.isRecurring && (
-                        <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-orange-100 dark:bg-orange-950/80 text-[#FF7916] border border-orange-200 dark:border-orange-900/60">
-                          <Repeat className="w-2.5 h-2.5" /> Retainer
+                    </div>
+
+                    {/* Main 2-line Content */}
+                    <div className="flex-1 min-w-0">
+                      {/* Line 1: Client + Amount */}
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-semibold text-[13px] text-slate-900 dark:text-slate-100 truncate">
+                            {inv.client.name || 'Unnamed Client'}
+                          </span>
+                          {inv.isRecurring && (
+                            <Repeat className="w-3 h-3 text-[#FF7916] shrink-0" aria-label="Recurring retainer" />
+                          )}
+                        </div>
+                        <span className="font-bold tabular-nums tracking-tight text-[13px] text-slate-900 dark:text-white shrink-0">
+                          {formatCurrency(totals.total, inv.currency)}
                         </span>
-                      )}
-                    </div>
-                    <StatusBadge status={effectiveStatus} size="sm" />
-                  </div>
+                      </div>
 
-                  {/* Client Info */}
-                  <div className="mb-3">
-                    <p className="font-semibold text-sm text-slate-900 dark:text-slate-100 line-clamp-1">
-                      {inv.client.name || 'Unnamed Client'}
-                    </p>
-                    {inv.client.email && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
-                        {inv.client.email}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Dates & Amount Row */}
-                  <div className="flex items-end justify-between pt-2.5 border-t border-slate-100 dark:border-slate-800/80 mb-3 text-xs">
-                    <div>
-                      <span className="text-slate-400 text-[11px] block">Due: {formatDate(inv.dueDate)}</span>
-                      <span className="text-slate-500 text-[10px] block">Issued: {formatDate(inv.issueDate)}</span>
-                    </div>
-                    <div className="text-right">
-                      <span className="font-mono font-bold text-base text-slate-900 dark:text-slate-100 block">
-                        {formatCurrency(totals.total, inv.currency)}
-                      </span>
-                      {effectiveStatus !== 'paid' && balanceDue > 0 && paid > 0 && (
-                        <span className="text-[11px] text-[#FF7916] font-semibold block">
-                          {formatCurrency(balanceDue, inv.currency)} due
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Quick Action Toolbar */}
-                  <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedInvoiceForView(inv);
-                          setViewModalTab('document');
-                        }}
-                        className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                        title="View Invoice"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/invoices/${inv.id}/edit`)}
-                        className="p-2 rounded-xl text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors"
-                        title="Edit Invoice"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSendModalInvoice(inv)}
-                        className="p-2 rounded-xl text-slate-500 hover:text-[#FF7916] dark:text-slate-400 dark:hover:text-[#FF7916] hover:bg-orange-50 dark:hover:bg-orange-950/40 transition-colors"
-                        title="Send / Share Invoice"
-                      >
-                        <Send className="w-4 h-4" />
-                      </button>
-                      {effectiveStatus !== 'paid' && (
-                        <button
-                          type="button"
-                          onClick={() => setPaymentModalInvoice(inv)}
-                          className="p-2 rounded-xl text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors"
-                          title="Record Payment"
-                        >
-                          <CreditCard className="w-4 h-4" />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadPdf(inv)}
-                        className="p-2 rounded-xl text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors"
-                        title="Download PDF"
-                      >
-                        <Download className="w-4 h-4" />
-                      </button>
+                      {/* Line 2: # + Due Date + Status + Partial Due */}
+                      <div className="flex items-center justify-between gap-2 mt-1">
+                        <div className="flex items-center gap-1.5 min-w-0 text-[11px] text-slate-500 dark:text-slate-400">
+                          <span className="font-mono font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                            {inv.number}
+                          </span>
+                          <span>·</span>
+                          <span className="truncate">Due {formatDate(inv.dueDate)}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {effectiveStatus !== 'paid' && balanceDue > 0 && paid > 0 && (
+                            <span className="text-[10px] font-semibold tabular-nums text-[#FF7916]">
+                              {formatCurrency(balanceDue, inv.currency)} due
+                            </span>
+                          )}
+                          <StatusBadge status={effectiveStatus} size="sm" />
+                        </div>
+                      </div>
                     </div>
 
+                    {/* Single Action Sheet Trigger */}
                     <button
                       type="button"
                       onClick={(e) => handleToggleMenu(e, inv.id)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                      className="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+                      aria-label={`Actions for ${inv.number}`}
                     >
-                      <span>More</span>
                       <MoreHorizontal className="w-4 h-4" />
                     </button>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
 
           {/* Desktop Large View: Full Table (≥ 1280px) */}
@@ -645,7 +653,7 @@ export const InvoiceTable: React.FC<InvoiceTableProps> = ({
                       <button
                         type="button"
                         onClick={() => handleSort('amount')}
-                        className="inline-flex items-center justify-end gap-1 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer ml-auto"
+                        className="flex items-center justify-end gap-1 w-full hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                         title="Sort by amount"
                       >
                         <span>Amount</span>
@@ -660,7 +668,7 @@ export const InvoiceTable: React.FC<InvoiceTableProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
-                  {filteredInvoices.map((inv) => {
+                  {paginatedInvoices.map((inv) => {
                     const effectiveStatus = getEffectiveStatus(inv);
                     const totals = calculateTotals(inv.items, inv.discount, inv.taxRate);
                     const isMenuOpen = activeMenuId === inv.id;
@@ -741,11 +749,11 @@ export const InvoiceTable: React.FC<InvoiceTableProps> = ({
 
                         {/* Total Amount */}
                         <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <div className="font-mono font-bold text-slate-900 dark:text-slate-100 text-sm whitespace-nowrap">
+                          <div className="font-bold tabular-nums tracking-tight text-slate-900 dark:text-slate-100 text-sm text-right whitespace-nowrap">
                             {formatCurrency(totals.total, inv.currency)}
                           </div>
                           {(inv.paidAmount || 0) > 0 && effectiveStatus !== 'paid' && (
-                            <div className="text-[10px] text-[#FF7916] font-semibold whitespace-nowrap">
+                            <div className="text-[10px] text-[#FF7916] font-semibold tabular-nums text-right whitespace-nowrap">
                               {formatCurrency(
                                 Math.max(0, totals.total - (inv.paidAmount || 0)),
                                 inv.currency
@@ -846,6 +854,49 @@ export const InvoiceTable: React.FC<InvoiceTableProps> = ({
               </table>
             </div>
           </div>
+
+          {/* Pagination Footer (when > PAGE_SIZE) */}
+          {filteredInvoices.length > PAGE_SIZE && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-slate-900 px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs text-xs">
+              <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                Showing{' '}
+                <strong className="text-slate-800 dark:text-slate-200">
+                  {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filteredInvoices.length)}
+                </strong>{' '}
+                of <strong className="text-slate-800 dark:text-slate-200">{filteredInvoices.length}</strong> invoices
+              </span>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => {
+                    setCurrentPage((p) => Math.max(1, p - 1));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Prev</span>
+                </button>
+                <span className="px-2.5 text-slate-600 dark:text-slate-300 font-semibold tabular-nums">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => {
+                    setCurrentPage((p) => Math.min(totalPages, p + 1));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
       </>
       )}
 

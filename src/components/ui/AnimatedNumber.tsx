@@ -6,6 +6,7 @@ interface AnimatedNumberProps {
   currency?: string;
   duration?: number;
   className?: string;
+  adaptiveSize?: boolean;
 }
 
 export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
@@ -13,6 +14,7 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
   currency,
   duration = 750,
   className = '',
+  adaptiveSize = false,
 }) => {
   const [displayValue, setDisplayValue] = useState(0);
   const prevValueRef = useRef(0);
@@ -59,5 +61,23 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
     ? formatCurrency(displayValue, currency)
     : Math.round(displayValue).toLocaleString();
 
-  return <span className={className}>{formatted}</span>;
+  const finalFormatted = currency
+    ? formatCurrency(value, currency)
+    : Math.round(value).toLocaleString();
+
+  const sizeClass = adaptiveSize
+    ? finalFormatted.length > 18
+      ? 'text-sm sm:text-[15px] xl:text-base tracking-tighter break-all'
+      : finalFormatted.length > 15
+        ? 'text-[15px] sm:text-base xl:text-[17px] tracking-tighter'
+        : finalFormatted.length > 12
+          ? 'text-lg sm:text-xl tracking-tight'
+          : 'text-xl sm:text-2xl'
+    : '';
+
+  return (
+    <span className={`${sizeClass} ${className}`.trim()} title={finalFormatted}>
+      {formatted}
+    </span>
+  );
 };

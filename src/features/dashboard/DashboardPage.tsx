@@ -89,6 +89,22 @@ export const DashboardPage: React.FC = () => {
     };
   }, [invoices]);
 
+  const maxKpiLen = useMemo(() => {
+    return Math.max(
+      formatCurrency(stats.totalInvoiced, currency).length,
+      formatCurrency(stats.totalPaid, currency).length,
+      formatCurrency(stats.totalOutstanding, currency).length,
+      formatCurrency(stats.totalOverdue, currency).length
+    );
+  }, [stats, currency]);
+
+  const kpiSizeClass =
+    maxKpiLen > 18
+      ? 'text-base sm:text-[17px]'
+      : maxKpiLen > 14
+        ? 'text-lg sm:text-xl'
+        : 'text-xl sm:text-2xl';
+
   // Recent invoices sorted by issueDate descending
   const recentInvoices = useMemo(() => {
     return [...invoices]
@@ -195,18 +211,18 @@ export const DashboardPage: React.FC = () => {
         {/* Total Invoiced */}
         <div
           onClick={() => navigate('/invoices')}
-          className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs card-hover-elevate animate-fade-in-up stagger-1 group cursor-pointer"
+          className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs card-hover-elevate animate-fade-in-up stagger-1 group cursor-pointer min-w-0 overflow-hidden flex flex-col justify-between"
         >
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Invoiced</span>
-            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform duration-200">
+            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform duration-200 shrink-0">
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-white">
+          <div className={`${kpiSizeClass} font-bold tabular-nums tracking-tight text-slate-900 dark:text-white leading-tight`}>
             <AnimatedNumber value={stats.totalInvoiced} currency={currency} />
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">
+          <p className="text-[11px] text-slate-400 mt-1.5">
             {stats.totalCount} total {stats.totalCount === 1 ? 'invoice' : 'invoices'}
           </p>
         </div>
@@ -214,18 +230,18 @@ export const DashboardPage: React.FC = () => {
         {/* Collected */}
         <div
           onClick={() => navigate('/invoices?status=paid')}
-          className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs card-hover-elevate animate-fade-in-up stagger-2 group cursor-pointer"
+          className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs card-hover-elevate animate-fade-in-up stagger-2 group cursor-pointer min-w-0 overflow-hidden flex flex-col justify-between"
         >
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Collected (Paid)</span>
-            <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform duration-200">
+            <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform duration-200 shrink-0">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
+          <div className={`${kpiSizeClass} font-bold tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400 leading-tight`}>
             <AnimatedNumber value={stats.totalPaid} currency={currency} />
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">
+          <p className="text-[11px] text-slate-400 mt-1.5">
             {stats.paidCount} fulfilled payments
           </p>
         </div>
@@ -233,18 +249,18 @@ export const DashboardPage: React.FC = () => {
         {/* Outstanding */}
         <div
           onClick={() => navigate('/invoices?status=sent')}
-          className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs card-hover-elevate animate-fade-in-up stagger-3 group cursor-pointer"
+          className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs card-hover-elevate animate-fade-in-up stagger-3 group cursor-pointer min-w-0 overflow-hidden flex flex-col justify-between"
         >
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Outstanding Balance</span>
-            <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform duration-200">
+            <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform duration-200 shrink-0">
               <Clock className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-white">
+          <div className={`${kpiSizeClass} font-bold tabular-nums tracking-tight text-slate-900 dark:text-white leading-tight`}>
             <AnimatedNumber value={stats.totalOutstanding} currency={currency} />
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">
+          <p className="text-[11px] text-slate-400 mt-1.5">
             Awaiting client remittance
           </p>
         </div>
@@ -252,18 +268,18 @@ export const DashboardPage: React.FC = () => {
         {/* Overdue */}
         <div
           onClick={() => navigate('/invoices?status=overdue')}
-          className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs card-hover-elevate animate-fade-in-up stagger-4 group cursor-pointer"
+          className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs card-hover-elevate animate-fade-in-up stagger-4 group cursor-pointer min-w-0 overflow-hidden flex flex-col justify-between"
         >
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Overdue</span>
-            <div className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">
+            <div className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 shrink-0">
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-rose-600 dark:text-rose-400">
+          <div className={`${kpiSizeClass} font-bold tabular-nums tracking-tight text-rose-600 dark:text-rose-400 leading-tight`}>
             <AnimatedNumber value={stats.totalOverdue} currency={currency} />
           </div>
-          <p className="text-[11px] text-rose-600/80 dark:text-rose-400/80 mt-1 font-medium">
+          <p className="text-[11px] text-rose-600/80 dark:text-rose-400/80 mt-1.5 font-medium">
             {stats.overdueCount} {stats.overdueCount === 1 ? 'invoice requires' : 'invoices require'} follow-up
           </p>
         </div>
@@ -501,7 +517,7 @@ export const DashboardPage: React.FC = () => {
                         <td className="py-3.5 px-6 whitespace-nowrap">
                           <StatusBadge status={effectiveStatus} size="sm" />
                         </td>
-                        <td className="py-3.5 px-6 font-mono font-bold text-slate-900 dark:text-white text-right whitespace-nowrap">
+                        <td className="py-3.5 px-6 font-bold tabular-nums tracking-tight text-slate-900 dark:text-white text-right whitespace-nowrap">
                           {formatCurrency(totals.total, inv.currency)}
                         </td>
                         <td
